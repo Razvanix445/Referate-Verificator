@@ -20,6 +20,15 @@ interface DocumentProps {
 
 type Props = DocumentProps & { edit: EditHandlers };
 
+function Overline({ symbol: [base, index] }: { symbol: [string, string] }) {
+  return (
+    <span className="overline">
+      {base}
+      <sub>{index}</sub>
+    </span>
+  );
+}
+
 /** Câmp de text editabil direct în pagină; textul curge ca restul paragrafului. */
 function TextSlot({ field, value, edit, autoFocus }: { field: FieldDef; value: string; edit: EditHandlers; autoFocus?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -86,6 +95,7 @@ function Parts({ parts, template, values, settings, edit }: Props & { parts: Par
     if (typeof part === 'string') return <span key={i}>{part}</span>;
     if ('sub' in part) return <sub key={i}>{part.sub}</sub>;
     if ('sup' in part) return <sup key={i}>{part.sup}</sup>;
+    if ('overline' in part) return <Overline key={i} symbol={part.overline} />;
     if ('setting' in part) return <span key={i}>{settings[part.setting]}</span>;
     if ('tab' in part) return <span key={i} className="tab" />;
     const field = template.fields.find((f) => f.id === part.field)!;
@@ -205,6 +215,7 @@ function EditableDocument(props: Props) {
 const printedRuns = (runs: Run[]) =>
   runs.map((run, i) => {
     if ('tab' in run) return <span key={i} className="tab" />;
+    if ('overline' in run) return <Overline key={i} symbol={run.overline} />;
     if (run.sub) return <sub key={i}>{run.text}</sub>;
     if (run.sup) return <sup key={i}>{run.text}</sup>;
     return <span key={i}>{run.text}</span>;

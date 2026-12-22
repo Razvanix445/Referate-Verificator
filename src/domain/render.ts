@@ -2,7 +2,7 @@
 import { formatValue } from './project';
 import type { Block, BlockStyle, Part, Settings, Template, Values } from './types';
 
-export type Run = { text: string; sub?: boolean; sup?: boolean } | { tab: true };
+export type Run = { text: string; sub?: boolean; sup?: boolean } | { overline: [string, string] } | { tab: true };
 
 export interface Paragraph {
   style: BlockStyle;
@@ -27,6 +27,7 @@ export function printDocument(template: Template, values: Values, settings: Sett
       if ('sup' in part) return [{ text: part.sup, sup: true }];
       if ('setting' in part) return [{ text: settings[part.setting] }];
       if ('tab' in part) return [{ tab: true }];
+      if ('overline' in part) return [{ overline: part.overline }];
       const field = template.fields.find((f) => f.id === part.field)!;
       const text = formatValue(field, values[field.id]);
       if (!text && field.optional) return [];

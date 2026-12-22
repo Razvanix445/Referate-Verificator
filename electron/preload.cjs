@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('api', {
   savePdfAs: call('pdf:save-as'),
   saveDocx: call('docx:save'),
   openPdf: call('pdf:open'),
+  pickFolder: call('folder:pick'),
+  defaultFolder: call('folder:default'),
   takeDraft: call('draft:take'),
   confirm: call('dialog:confirm'),
   loadPlaces: call('places:load'),

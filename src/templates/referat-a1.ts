@@ -4,7 +4,7 @@ import { JUDETE } from './judete';
 const f = (field: string) => ({ field });
 const tab = { tab: true } as const;
 
-const FAZE = ['DTAC', 'PAC', 'PTh', 'DE', 'PT + DE'];
+const FAZE = ['PAC', 'PAC + PTh', 'PTh', 'PTh + DE', 'DE'];
 
 export const referatA1: Template = {
   id: 'referat-a1',
@@ -21,6 +21,7 @@ export const referatA1: Template = {
       title: text('titlu'),
     };
   },
+  numbering: { field: 'nr_referat', start: 635 },
   sections: [
     { id: 'antet', title: 'Antet și proiect' },
     { id: 'identificare', title: 'Date de identificare' },
@@ -31,11 +32,11 @@ export const referatA1: Template = {
   ],
   fields: [
     { id: 'nr_referat', section: 'antet', label: 'Număr referat', type: 'text', hint: 'nr.' },
-    { id: 'data_referat', section: 'antet', label: 'Data referatului', type: 'date', hint: 'data' },
+    { id: 'data_referat', section: 'antet', label: 'Data referatului', type: 'date', hint: 'data', initial: 'today' },
     { id: 'nr_proiect', section: 'antet', label: 'Număr proiect', type: 'text', hint: 'nr. proiect' },
     { id: 'an_proiect', section: 'antet', label: 'Anul proiectului', type: 'number', hint: 'an' },
     { id: 'titlu', section: 'antet', label: 'Titlul proiectului', type: 'multiline', hint: 'titlul proiectului' },
-    { id: 'faza', section: 'antet', label: 'Faza', type: 'select', options: FAZE, custom: true, hint: 'faza', initial: 'DTAC' },
+    { id: 'faza', section: 'antet', label: 'Faza', type: 'select', options: FAZE, hint: 'faza', initial: 'PAC' },
 
     { id: 'proiectant_general', section: 'identificare', label: 'Proiectant general', type: 'text', hint: 'proiectant general', remember: true },
     { id: 'proiectant_rez', section: 'identificare', label: 'Proiectant rezistență (ing.)', type: 'text', hint: 'nume inginer', remember: true },
@@ -53,7 +54,7 @@ export const referatA1: Template = {
     { id: 'importanta', section: 'seism', label: 'Clasa de importanță-expunere', type: 'select', options: ['I', 'II', 'III', 'IV'], hint: 'clasa' },
     { id: 'sk', section: 'seism', label: 'Încărcarea din zăpadă sk', type: 'text', hint: 'sk', map: 'sk', source: 'CR 1-1-3/2012, harta de zăpadă' },
     { id: 'qb', section: 'seism', label: 'Presiunea vântului qb', type: 'text', hint: 'qb', map: 'qb', source: 'CR 1-1-4/2012, harta de vânt' },
-    { id: 'p_teren', section: 'seism', label: 'Presiune pe teren (kPa)', type: 'number', hint: 'presiune', source: 'Aviz / studiu geotehnic' },
+    { id: 'p_teren', section: 'seism', label: 'p̄conv teren (kPa)', type: 'number', hint: 'p̄conv', source: 'Aviz / studiu geotehnic' },
     { id: 'natura_teren', section: 'seism', label: 'Natura terenului', type: 'select', custom: true, hint: 'natura terenului', source: 'Aviz / studiu geotehnic', options: ['praf nisipos', 'argilă', 'argilă prăfoasă', 'praf argilos', 'nisip', 'pietriș cu nisip', 'rocă'] },
 
     { id: 'tip_constructie', section: 'constructie', label: 'Construcție', type: 'select', options: ['propusă', 'existentă'], hint: 'propusă/existentă', initial: 'propusă' },
@@ -64,7 +65,7 @@ export const referatA1: Template = {
 
     { id: 'parte_scrisa', section: 'documente', label: 'Parte scrisă', type: 'multi', custom: true, hint: 'piese scrise', options: ['Memoriu arhitectură', 'Memoriu rezistență', 'studiu geotehnic', 'caiet de sarcini', 'breviar de calcul'] },
     { id: 'parte_desenata', section: 'documente', label: 'Parte desenată', type: 'multi', custom: true, join: '; ', hint: 'piese desenate', options: ['Planșe arhitectură', 'Planșe rezistență', 'Plan fundații', 'Detalii fundații', 'Plan cofraj și armare planșeu', 'Plan șarpantă'] },
-    { id: 'faza_exec', section: 'documente', label: 'Faza pentru planurile de execuție', type: 'select', options: FAZE, custom: true, hint: 'faza', initial: 'PT + DE' },
+    { id: 'faza_exec', section: 'documente', label: 'Faza pentru planurile de execuție', type: 'select', options: FAZE, hint: 'faza', initial: 'PTh + DE' },
     { id: 'conditii', section: 'documente', label: 'Condiții suplimentare', type: 'lines', hint: 'scrie condiția', optional: true },
   ],
   header: [
@@ -89,7 +90,7 @@ export const referatA1: Template = {
     { id: 'ag', style: 'check', parts: ['Condiții seismice (P-100-1/2013): a', { sub: 'g' }, '=', f('ag'), '; Clasa de importanță-expunere: ', f('importanta')] },
     { id: 'sk', style: 'check', parts: ['Zonă de încărcare din zăpadă (CR1-1-3/2012): s', { sub: 'k' }, '=', f('sk'), ' kN/m', { sup: '2' }] },
     { id: 'qb', style: 'check', parts: ['Presiunea de referință a vântului (CR1-1-4/2012): q', { sub: 'b' }, '=', f('qb'), ' kPa'] },
-    { id: 'teren', style: 'check', parts: ['Natură teren (aviz geotehnic): =', f('p_teren'), 'kPa, ', f('natura_teren'), ' ;'] },
+    { id: 'teren', style: 'check', parts: ['Natură teren (aviz geotehnic): ', { overline: ['p', 'conv'] }, '=', f('p_teren'), 'kPa, ', f('natura_teren'), ' ;'] },
     { id: 'constr', style: 'check', parts: ['Construcție ', f('tip_constructie'), ' cu regim de înălțime ', f('regim'), ', suprafață desfășurată de ', f('suprafata'), 'mp, fundații ', f('fundatii'), ', suprastructură: ', f('suprastructura'), '.'] },
 
     { id: 'h3', style: 'number', bold: true, italic: true, parts: ['Documente care se prezintă la verificare:'] },

@@ -1,10 +1,32 @@
 import type { FieldDef, Project, Template, Value, Values } from './types';
 
-export function newProject(template: Template): Project {
+/** Data de azi după ceasul calculatorului, în formatul câmpurilor de tip dată. */
+export function today(now = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
+/**
+ * Următorul număr: după cel mai mare dintre referatele păstrate și ultimul exportat
+ * (ca un referat șters să nu-și elibereze numărul), dar nu mai mic decât primul.
+ */
+export function nextNumber(template: Template, saved: Project[], lastExported = 0): number {
+  const { field, start } = template.numbering!;
+  const used = saved
+    .filter((p) => p.templateId === template.id)
+    .map((p) => parseInt(String(p.values[field] ?? ''), 10))
+    .filter((n) => Number.isSafeInteger(n));
+  return Math.max(start - 1, lastExported, ...used) + 1;
+}
+
+export function newProject(template: Template, number?: number): Project {
   const values: Values = {};
   for (const f of template.fields) {
-    if (f.initial !== undefined) values[f.id] = f.type === 'multi' ? [f.initial] : f.initial;
+    if (f.initial === undefined) continue;
+    const initial = f.type === 'date' && f.initial === 'today' ? today() : f.initial;
+    values[f.id] = f.type === 'multi' ? [initial] : initial;
   }
+  if (number !== undefined && template.numbering) values[template.numbering.field] = String(number);
   return { format: 1, templateId: template.id, values };
 }
 

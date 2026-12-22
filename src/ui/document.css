@@ -39,3 +39,6 @@ sub, sup { font-size: 0.7em; line-height: 0; }
   .screen { display: none !important; }
   .print-root { display: block; }
 }
+
+/* simbol din formulă (p̄conv), ca ecuația din Word */
+.overline { display: inline-block; font: italic 1em Cambria, serif; border-top: 0.07em solid currentColor; line-height: 0.75; }

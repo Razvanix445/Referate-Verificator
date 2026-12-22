@@ -22,6 +22,7 @@ describe('export Word', () => {
     expect(body).toContain('PrimaA doua');
     expect(body).toContain('oraș Cluj-Napoca;'); // fără sat și fără număr
     expect(body).toContain('..........');
+    expect(await read('word/document.xml')).toMatch(/<m:oMath><m:bar>.*<m:t>conv<\/m:t>/);
     const names = Object.keys(zip.files);
     const header = await read(names.find((n) => /word\/header\d*\.xml/.test(n))!);
     expect(text(header)).toContain('Ion &lt;Test&gt; &amp; Co');

@@ -152,6 +152,8 @@ dd { margin: 0; }
 .dialog { width: 640px; max-height: 85vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); padding: 0 16px 16px; }
 .dialog .panel-title { padding-left: 0; }
 .form-row { display: grid; grid-template-columns: 180px 1fr; align-items: center; margin-bottom: 8px; }
+.folder-row { display: flex; gap: 8px; }
+.folder-row input { flex: 1; }
 .zones { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
 .zones th, .zones td { border: 1px solid var(--line); padding: 3px 6px; text-align: left; }
 .map-window { width: 94vw; height: 90vh; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); }

@@ -41,3 +41,10 @@ Hărțile (`seed/maps/`, incluse în depozitul privat; nu le publica fără acor
 <https://www.encipedia.org/articole/proiectare/resurse-utile/harti-de-zonare> (autor hărți: UTCB).
 Imaginile sunt fișierele PNG din pagini, iar `zonare.json` se generează din hărțile interactive:
 `python scripts/import-zones.py <folder cu ag.kml, sk.kml, qb.kml>`. Au caracter informativ.
+
+## Reguli de completare
+
+- Numărul referatului pornește de la 635 și crește cu fiecare referat (se poate modifica de mână).
+- Data este cea de azi la crearea referatului.
+- PDF-ul și Word-ul se salvează în folderul ales în Setări (implicit `Documente\Referate Verificator`).
+

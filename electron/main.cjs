@@ -49,6 +49,23 @@ function mapDataUrl(kind) {
   return found && `data:${MIME[found.ext]};base64,${fs.readFileSync(found.file).toString('base64')}`;
 }
 
+const defaultFolder = () => path.join(app.getPath('documents'), 'Referate Verificator');
+
+/** Folderul ales în Setări (creat dacă lipsește) sau cel implicit. */
+function reportsFolder() {
+  // „Copiază ca și cale” din Windows pune ghilimele în jur
+  const chosen = String(readJson(dataFile('store.json'))?.folder ?? '').trim().replace(/^"|"$/g, '');
+  const folder = chosen || defaultFolder();
+  const fail = () => new Error(`Folderul din Setări nu poate fi folosit: ${folder}`);
+  if (!path.isAbsolute(folder)) throw fail();
+  try {
+    fs.mkdirSync(folder, { recursive: true });
+  } catch {
+    throw fail();
+  }
+  return folder;
+}
+
 function printPdf(contents) {
   const mm = (value) => value / 25.4;
   return contents.printToPDF({
@@ -90,8 +107,7 @@ function registerIpc() {
 
   ipcMain.handle('pdf:save', async (event, id, name) => {
     const record = readJson(referatFile(id));
-    const folder = path.join(app.getPath('documents'), 'Referate Verificator');
-    fs.mkdirSync(folder, { recursive: true });
+    const folder = reportsFolder();
     let target = path.join(folder, `${path.basename(name)}.pdf`);
     // nu suprascrie PDF-ul altui referat cu același nume
     for (let n = 2; fs.existsSync(target) && target !== record?.pdf; n++) target = path.join(folder, `${path.basename(name)} (${n}).pdf`);
@@ -103,7 +119,7 @@ function registerIpc() {
   });
 
   ipcMain.handle('pdf:save-as', async (event, name) => {
-    const result = await dialog.showSaveDialog(windowOf(event), { filters: [{ name: 'PDF', extensions: ['pdf'] }], defaultPath: `${name}.pdf` });
+    const result = await dialog.showSaveDialog(windowOf(event), { filters: [{ name: 'PDF', extensions: ['pdf'] }], defaultPath: path.join(reportsFolder(), `${path.basename(name)}.pdf`) });
     if (result.canceled) return null;
     fs.writeFileSync(result.filePath, await printPdf(event.sender));
     shell.showItemInFolder(result.filePath);
@@ -111,8 +127,7 @@ function registerIpc() {
   });
 
   ipcMain.handle('docx:save', async (event, base64, name) => {
-    const folder = path.join(app.getPath('documents'), 'Referate Verificator');
-    fs.mkdirSync(folder, { recursive: true });
+    const folder = reportsFolder();
     const result = await dialog.showSaveDialog(windowOf(event), { filters: [{ name: 'Document Word', extensions: ['docx'] }], defaultPath: path.join(folder, `${path.basename(name)}.docx`) });
     if (result.canceled) return null;
     try {
@@ -129,6 +144,15 @@ function registerIpc() {
     const pdf = readJson(referatFile(id))?.pdf;
     if (!pdf || !pdf.endsWith('.pdf') || !fs.existsSync(pdf)) return false;
     return (await shell.openPath(pdf)) === '';
+  });
+
+  ipcMain.handle('folder:default', () => defaultFolder());
+  ipcMain.handle('folder:pick', async (event, current) => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(windowOf(event), {
+      defaultPath: current || defaultFolder(),
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    return canceled ? null : filePaths[0];
   });
 
   ipcMain.handle('dialog:confirm', async (event, message, action) => {

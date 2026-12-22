@@ -108,6 +108,21 @@ app.on('browser-window-created', (_event, win) => {
       await shot('3-light.png');
       await click(button('Referat nou'));
       check('formular neatins nu se salvează', saved().length === 1);
+      const now = new Date();
+      const date = [now.getDate(), now.getMonth() + 1].map((n) => String(n).padStart(2, '0')).join('.') + '.' + now.getFullYear();
+      const printed = () => run(`document.querySelector('.print-root').textContent`);
+      check('primul număr nou este 635', (await run(`${slot('nr_referat')}.textContent`)) === '635');
+      check('data de azi', (await printed()).includes(date));
+      check('p̄conv în document', await run(`document.querySelector('.print-root .overline')?.textContent === 'pconv'`));
+      await click(slot('faza'));
+      check('fazele noi', (await run(`[...document.querySelectorAll('.picker li button')].map(b => b.textContent.slice(1)).join('|')`)) === 'PAC|PAC + PTh|PTh|PTh + DE|DE');
+      await click(button('Gata', '.picker'));
+      // folder ales în Setări, lipit cu ghilimele ca din Explorer
+      const chosen = path.join(out, 'folder ales');
+      await click(button('Setări'));
+      await run(`document.querySelector('.folder-row input').focus(); null`);
+      await page.insertText(`"${chosen}"`);
+      await click(button('Gata', '.dialog'));
       await click(`${slot('uat_tip')}`);
       await click(`[...document.querySelectorAll('.picker li button')].find(b => b.textContent.endsWith('oraș'))`);
       await type('uat', 'Cluj-Napoca');
@@ -122,6 +137,12 @@ app.on('browser-window-created', (_event, win) => {
       await shot('5-lista.png');
       await click(`document.querySelector('.list tbody tr button.primary')`);
       check('redeschidere pentru editare', await run(`${slot('uat')}.textContent === 'Cluj-Napoca'`));
+      await click(button('Salvează PDF Ctrl S'));
+      await wait(1500);
+      check('PDF în folderul ales', fs.existsSync(chosen) && fs.readdirSync(chosen).some((n) => n.startsWith('635') && n.endsWith('.pdf')));
+      fs.copyFileSync(path.join(chosen, fs.readdirSync(chosen)[0]), path.join(out, 'nou.pdf'));
+      await click(button('Referat nou'));
+      check('următorul număr este 636', (await run(`${slot('nr_referat')}.textContent`)) === '636');
       check('tema se păstrează', JSON.parse(fs.readFileSync(path.join(userData, 'store.json'), 'utf8')).theme === 'light');
       await click(button('Referatele mele'));
       const before = saved().length;

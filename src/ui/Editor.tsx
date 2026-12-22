@@ -69,6 +69,15 @@ export function Editor({ nav, initial, store, setStore, places, zoneData, keysEn
     });
   };
 
+  /** După un export: numărul rămâne folosit și se rețin sugestiile. */
+  const exported = () => {
+    rememberSuggestions();
+    const field = template.numbering?.field;
+    const number = field ? parseInt(String(values[field] ?? ''), 10) : NaN;
+    if (!Number.isSafeInteger(number)) return;
+    setStore((s) => ({ ...s, lastNumbers: { ...s.lastNumbers, [template.id]: Math.max(number, s.lastNumbers?.[template.id] ?? 0) } }));
+  };
+
   const confirmMissing = async () => {
     if (status.missing.length === 0) return true;
     const list = status.missing.map((f) => `• ${f.label}`).join('\n');
@@ -88,16 +97,17 @@ export function Editor({ nav, initial, store, setStore, places, zoneData, keysEn
       setReferat((r) => ({ ...r, pdf: path, pdfAt: at }));
       setMessage(`PDF salvat: ${path}`);
     }
-    rememberSuggestions();
+    exported();
   };
 
   const saveWord = async () => {
     setPicking(null);
     if (!(await confirmMissing())) return;
+    await window.api.saveReferat(referat);
     const path = await window.api.saveDocx(await docxBase64(template, values, store.settings), suggestedName(values));
     if (!path) return;
     setMessage(`Word salvat: ${path}`);
-    rememberSuggestions();
+    exported();
   };
 
   const run = (action: () => Promise<void>) => () => void action().catch(fail);

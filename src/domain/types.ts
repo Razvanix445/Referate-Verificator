@@ -33,6 +33,8 @@ export type Part =
   | { setting: keyof Settings }
   | { sub: string }
   | { sup: string }
+  /** Simbol cu indice și linie deasupra, ca p̄conv din formulele Word: [literă, indice]. */
+  | { overline: [string, string] }
   | { tab: true };
 
 export type BlockStyle = 'title' | 'heading' | 'text' | 'number' | 'dash' | 'check';
@@ -68,6 +70,8 @@ export interface Template {
   code: string;
   name: string;
   description: string;
+  /** Câmpul numerotat automat și primul număr. */
+  numbering?: { field: string; start: number };
   summary(values: Values): Summary;
   sections: Section[];
   fields: FieldDef[];

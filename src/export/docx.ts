@@ -1,4 +1,4 @@
-import { AlignmentType, Document, Footer, Header, LevelFormat, Packer, PageNumber, Paragraph, Tab, TabStopType, TextRun } from 'docx';
+import { AlignmentType, Document, Footer, Header, ImportedXmlComponent, LevelFormat, Packer, PageNumber, Paragraph, Tab, TabStopType, TextRun } from 'docx';
 import { printDocument, type Run } from '../domain/render';
 import type { Settings, Template, Values } from '../domain/types';
 
@@ -8,12 +8,21 @@ const MARGIN = { top: 371, right: 566, bottom: 624, left: 1134, header: 284, foo
 const TEXT_WIDTH = PAGE.width - MARGIN.left - MARGIN.right;
 const SIGNATURE_CENTER = 8400;
 
+/** Ecuația Word cu linie deasupra (p̄conv), la fel ca în șablonul original; biblioteca docx nu o are. */
+function overline([base, index]: [string, string]) {
+  const part = (text: string) =>
+    `<m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/><w:sz w:val="24"/></w:rPr><m:t>${text}</m:t></m:r>`;
+  const xml = `<m:oMath><m:bar><m:barPr><m:pos m:val="top"/></m:barPr><m:e><m:sSub><m:e>${part(base)}</m:e><m:sub>${part(index)}</m:sub></m:sSub></m:e></m:bar></m:oMath>`;
+  // fromXmlString întoarce un nod-rădăcină fără nume; elementul e primul lui copil
+  return (ImportedXmlComponent.fromXmlString(xml) as unknown as { root: TextRun[] }).root[0];
+}
+
 const textRuns = (runs: Run[], bold = false, italics = false) =>
-  runs.map((run) =>
-    'tab' in run
-      ? new TextRun({ children: [new Tab()], bold, italics })
-      : new TextRun({ text: run.text, bold, italics, subScript: run.sub, superScript: run.sup }),
-  );
+  runs.map((run) => {
+    if ('tab' in run) return new TextRun({ children: [new Tab()], bold, italics });
+    if ('overline' in run) return overline(run.overline);
+    return new TextRun({ text: run.text, bold, italics, subScript: run.sub, superScript: run.sup });
+  });
 
 const bullet = (reference: string, format: (typeof LevelFormat)[keyof typeof LevelFormat], text: string, left: number) => ({
   reference,
