@@ -17,7 +17,7 @@ interface Props {
   onCoordinates(text: string): void;
 }
 
-const TYPE_NAMES = { text: 'text', multiline: 'text lung', number: 'număr', date: 'dată', select: 'listă', multi: 'listă multiplă', lines: 'rânduri' };
+const TYPE_NAMES = { text: 'text', multiline: 'text lung', number: 'număr', date: 'dată', select: 'listă', multi: 'listă multiplă', lines: 'rânduri', images: 'imagini' };
 
 export function Inspector(props: Props) {
   const { field, values, store, onChange, places } = props;

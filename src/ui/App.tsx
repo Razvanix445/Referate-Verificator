@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Referat, Store, Theme } from '../api';
 import type { ZoneData } from '../domain/geo';
 import type { Place } from '../domain/places';
-import { newProject, parseProject } from '../domain/project';
+import { newProject, nextNumber, parseProject } from '../domain/project';
 import type { Template } from '../domain/types';
 import { TEMPLATES } from '../templates';
 import { Editor } from './Editor';
@@ -19,7 +19,7 @@ const EMPTY_STORE: Store = {
 
 type View = { name: 'home' } | { name: 'library' } | { name: 'editor'; referat: Referat };
 
-const createReferat = (template: Template): Referat => ({ ...newProject(template), id: crypto.randomUUID(), updatedAt: Date.now() });
+const createReferat = (template: Template, number?: number): Referat => ({ ...newProject(template, number), id: crypto.randomUUID(), updatedAt: Date.now() });
 
 export function App() {
   const [ready, setReady] = useState(false);
@@ -77,7 +77,15 @@ export function App() {
     setView(next);
     if (next.name !== 'editor') refresh().catch(fail);
   };
-  const fill = (template: Template) => go({ name: 'editor', referat: createReferat(template) });
+  // lista se citește de pe disc: cât ești în editor, cea din memorie e veche
+  const fill = (template: Template) =>
+    window.api
+      .listReferate()
+      .then((saved) => {
+        const number = template.numbering && nextNumber(template, saved, store.lastNumber);
+        go({ name: 'editor', referat: createReferat(template, number) });
+      })
+      .catch(fail);
   const edit = (referat: Referat) => go({ name: 'editor', referat });
   const theme: Theme = store.theme === 'dark' ? 'light' : 'dark';
 

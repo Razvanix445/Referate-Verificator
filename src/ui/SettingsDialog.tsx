@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { Store } from '../api';
 import type { Settings } from '../domain/types';
 
@@ -15,6 +16,12 @@ const LABELS: Record<keyof Settings, string> = {
 };
 
 export function SettingsDialog({ store, onChange, onClose }: Props) {
+  const [fallback, setFallback] = useState('');
+  useEffect(() => void window.api.defaultFolder().then(setFallback), []);
+  const pick = async () => {
+    const folder = await window.api.pickFolder(store.folder ?? '');
+    if (folder) onChange({ ...store, folder });
+  };
   return (
     <div className="overlay" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div className="dialog">
@@ -30,6 +37,18 @@ export function SettingsDialog({ store, onChange, onClose }: Props) {
             />
           </label>
         ))}
+        <div className="sub-title">Folderul referatelor</div>
+        <div className="folder-row">
+          <input
+            type="text"
+            aria-label="Folderul referatelor"
+            value={store.folder ?? ''}
+            placeholder={fallback}
+            onChange={(e) => onChange({ ...store, folder: e.target.value })}
+          />
+          <button type="button" onClick={() => void pick()}>Alege…</button>
+        </div>
+        <p className="muted">Aici se salvează PDF-urile și Word-ul. Lasă gol pentru folderul implicit.</p>
         <div className="sub-title">Zone reținute</div>
         {store.zones.length === 0 ? (
           <p className="muted">Încă nu ai reținut nicio localitate.</p>

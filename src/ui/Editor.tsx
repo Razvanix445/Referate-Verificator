@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState, type Dispatch, type ReactNode
 import type { Referat, Store } from '../api';
 import type { ZoneData } from '../domain/geo';
 import { deriveZones, PLACE_FIELDS, syncZones, type Place, type ZoneSources } from '../domain/places';
-import { isEmpty, progress, suggestedName } from '../domain/project';
+import { figureRows, isEmpty, progress, suggestedName } from '../domain/project';
 import { rememberZone } from '../domain/regions';
-import type { Template, Value } from '../domain/types';
+import type { Figure, Template, Value } from '../domain/types';
 import { docxBase64 } from '../export/docx';
 import { TEMPLATES } from '../templates';
 import { Document } from './Document';
@@ -69,16 +69,36 @@ export function Editor({ nav, initial, store, setStore, places, zoneData, keysEn
     });
   };
 
+  /** După un export: numărul rămâne folosit și se rețin sugestiile. */
+  const exported = () => {
+    rememberSuggestions();
+    const field = template.numbering?.field;
+    const number = field ? parseInt(String(values[field] ?? ''), 10) : NaN;
+    if (!Number.isSafeInteger(number)) return;
+    setStore((s) => ({ ...s, lastNumber: Math.max(number, s.lastNumber ?? 0) }));
+  };
+
   const confirmMissing = async () => {
     if (status.missing.length === 0) return true;
     const list = status.missing.map((f) => `• ${f.label}`).join('\n');
     return window.api.confirm(`Au rămas necompletate:\n${list}\n\nÎn PDF vor apărea ca puncte.`, 'Salvează totuși');
   };
 
+  /** Imaginile trebuie încărcate înainte de tipărire, altfel lipsesc din PDF. */
+  const imagesReady = () => Promise.all([...document.querySelectorAll<HTMLImageElement>('.print-root img')].map((img) => img.decode().catch(() => {
+    throw new Error('O imagine din referat nu mai poate fi citită. Șterge-o și adaug-o din nou.');
+  })));
+
+  const wordImages = async () => {
+    const figures = template.fields.filter((f) => f.type === 'images').flatMap((f) => figureRows((values[f.id] as Figure[] | undefined) ?? []).flat());
+    return Object.fromEntries(await Promise.all(figures.map(async (f) => [f.file, await window.api.readImage(f.file)] as const)));
+  };
+
   const save = async (choose: boolean) => {
     setPicking(null);
     if (!(await confirmMissing())) return;
     await window.api.saveReferat(referat);
+    await imagesReady();
     if (choose) {
       const path = await window.api.savePdfAs(suggestedName(values));
       if (!path) return;
@@ -88,16 +108,17 @@ export function Editor({ nav, initial, store, setStore, places, zoneData, keysEn
       setReferat((r) => ({ ...r, pdf: path, pdfAt: at }));
       setMessage(`PDF salvat: ${path}`);
     }
-    rememberSuggestions();
+    exported();
   };
 
   const saveWord = async () => {
     setPicking(null);
     if (!(await confirmMissing())) return;
-    const path = await window.api.saveDocx(await docxBase64(template, values, store.settings), suggestedName(values));
+    await window.api.saveReferat(referat);
+    const path = await window.api.saveDocx(await docxBase64(template, values, store.settings, await wordImages()), suggestedName(values));
     if (!path) return;
     setMessage(`Word salvat: ${path}`);
-    rememberSuggestions();
+    exported();
   };
 
   const run = (action: () => Promise<void>) => () => void action().catch(fail);

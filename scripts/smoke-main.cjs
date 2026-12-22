@@ -80,7 +80,7 @@ app.on('browser-window-created', (_event, win) => {
       await page.insertText('A doua condiție');
       await wait(300);
       await click(button('+ adaugă condiție'));
-      await click(`[...document.querySelectorAll('.screen .remove')][2]`);
+      await click(`[...document.querySelectorAll('.screen .remove')].at(-1)`);
       check('două condiții păstrate', JSON.stringify(saved()[0].values.conditii) === JSON.stringify(['Prima condiție', 'A doua condiție']));
       await click(button('Salvează PDF'.concat(' Ctrl S')));
       await wait(1500);
@@ -108,6 +108,21 @@ app.on('browser-window-created', (_event, win) => {
       await shot('3-light.png');
       await click(button('Referat nou'));
       check('formular neatins nu se salvează', saved().length === 1);
+      const now = new Date();
+      const date = [now.getDate(), now.getMonth() + 1].map((n) => String(n).padStart(2, '0')).join('.') + '.' + now.getFullYear();
+      const printed = () => run(`document.querySelector('.print-root').textContent`);
+      check('primul număr nou este 635', (await run(`${slot('nr_referat')}.textContent`)) === '635');
+      check('data de azi', (await printed()).includes(date));
+      check('p̄conv în document', await run(`document.querySelector('.print-root .overline')?.textContent === 'pconv'`));
+      await click(slot('faza'));
+      check('fazele noi', (await run(`[...document.querySelectorAll('.picker li button')].map(b => b.textContent.slice(1)).join('|')`)) === 'PAC|PAC + PTh|PTh|PTh + DE|DE');
+      await click(button('Gata', '.picker'));
+      // folder ales în Setări, lipit cu ghilimele ca din Explorer
+      const chosen = path.join(out, 'folder ales');
+      await click(button('Setări'));
+      await run(`document.querySelector('.folder-row input').focus(); null`);
+      await page.insertText(`"${chosen}"`);
+      await click(button('Gata', '.dialog'));
       await click(`${slot('uat_tip')}`);
       await click(`[...document.querySelectorAll('.picker li button')].find(b => b.textContent.endsWith('oraș'))`);
       await type('uat', 'Cluj-Napoca');
@@ -122,12 +137,70 @@ app.on('browser-window-created', (_event, win) => {
       await shot('5-lista.png');
       await click(`document.querySelector('.list tbody tr button.primary')`);
       check('redeschidere pentru editare', await run(`${slot('uat')}.textContent === 'Cluj-Napoca'`));
+      await click(button('Salvează PDF Ctrl S'));
+      await wait(1500);
+      check('PDF în folderul ales', fs.existsSync(chosen) && fs.readdirSync(chosen).some((n) => n.startsWith('635') && n.endsWith('.pdf')));
+      fs.copyFileSync(path.join(chosen, fs.readdirSync(chosen)[0]), path.join(out, 'nou.pdf'));
+      await click(button('Referat nou'));
+      check('următorul număr este 636', (await run(`${slot('nr_referat')}.textContent`)) === '636');
       check('tema se păstrează', JSON.parse(fs.readFileSync(path.join(userData, 'store.json'), 'utf8')).theme === 'light');
       await click(button('Referatele mele'));
       const before = saved().length;
       await click(button('Șterge'));
       await wait(1500);
       check('ștergere în Coșul de reciclare', saved().length === before - 1);
+
+      // formularul cu note de calcul și imagini
+      await click(button('Formulare'));
+      await click(`document.querySelector('.card[data-template="referat-a1-calcul"]')`);
+      check('numărul continuă din formularul celălalt', (await run(`${slot('nr_referat')}.textContent`)) === '636');
+      const addLine = async (label, text) => {
+        await click(button(label));
+        await page.insertText(text);
+        await wait(200);
+      };
+      await addLine('+ adaugă construcție', 'Imobil P+2 - cu o suprafață desfășurată de 889mp, regim de înălțime parter+două niveluri;');
+      await addLine('+ adaugă construcție', 'Spațiu recreere - cu o suprafață desfășurată de 240mp;');
+      await addLine('+ adaugă sistem structural', 'Construcție propusă imobil P+2, cu suprastructura în cadre de beton armat;');
+      // trei „capturi de ecran” desenate, trimise ca la Ctrl+V
+      await run(`(async () => {
+        const data = new DataTransfer();
+        for (const [name, color, w, h] of [['a', '#2a6', 2400, 700], ['b', '#36c', 800, 700], ['c', '#c63', 800, 700]]) {
+          const canvas = new OffscreenCanvas(w, h);
+          const g = canvas.getContext('2d');
+          g.fillStyle = color;
+          g.fillRect(0, 0, w, h);
+          g.fillStyle = '#fff';
+          g.font = '200px sans-serif';
+          g.fillText(name, 100, 300);
+          data.items.add(new File([await canvas.convertToBlob()], name + '.png', { type: 'image/png' }));
+        }
+        window.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data }));
+      })()`);
+      await wait(2000);
+      const current = () => saved().find((r) => r.templateId === 'referat-a1-calcul');
+      check('trei imagini lipite, cea mare micșorată', current().values.figuri.length === 3 && current().values.figuri[0].w === 2000);
+      await click(`[...document.querySelectorAll('.screen .figure-tools button')].filter(b => b.textContent === 'Jumătate de lățime')[1]`);
+      await click(`[...document.querySelectorAll('.screen .figure-tools button')].filter(b => b.textContent === 'Jumătate de lățime')[1]`);
+      const text = await run(`document.querySelector('.print-root').textContent`);
+      check('modificările din formularul cu note', ['Clasa de consecință', 'Natură teren', 'Piese scrise: ..........', 'Note de calcul:Materiale'].every((t) => text.includes(t)) && !/Categoria de importanță|AxisVM|C25/.test(text));
+      check('note de calcul goale, doar cu placeholder', await run(`['materiale', 'metoda', 'incarcare_utila'].every(id => { const s = document.querySelector('.screen [data-field="' + id + '"]'); return s.textContent === '' && s.dataset.hint.startsWith('ex. ') && !document.querySelector('.print-root').textContent.includes(s.dataset.hint); })`));
+      await run(`${slot('materiale')}.scrollIntoView({ block: 'start' }); null`);
+      await shot('7-note.png');
+      check('două imagini alăturate', await run(`document.querySelectorAll('.print-root .figure-row').length === 2`));
+      await run(`document.querySelector('.screen .caption').focus(); null`);
+      await page.insertText('Calcul modal:');
+      await wait(300);
+      await run(`document.querySelector('.screen .figures').scrollIntoView(); null`);
+      await shot('6-imagini.png');
+      await click(button('Salvează PDF Ctrl S'));
+      await wait(2500);
+      fs.copyFileSync(current().pdf, path.join(out, 'calcul.pdf'));
+      await click(button('Salvează Word'));
+      await wait(1500);
+      const word = fs.readdirSync(documents).find((n) => n.startsWith('636') && n.endsWith('.docx'));
+      check('Word cu imagini', Boolean(word));
+      if (word) fs.copyFileSync(path.join(documents, word), path.join(out, 'calcul.docx'));
       check(`fără erori în consolă ${errors.join(' | ')}`, errors.length === 0);
     } catch (error) {
       check(String(error), false);

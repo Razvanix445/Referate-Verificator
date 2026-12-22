@@ -1,4 +1,5 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, shell } = require('electron');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -8,6 +9,14 @@ const MAP_KINDS = ['ag', 'sk', 'qb'];
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 
 const dataFile = (name) => path.join(app.getPath('userData'), name);
+
+// imaginile din referate se afișează prin rvimg://i/<fișier>
+protocol.registerSchemesAsPrivileged([{ scheme: 'rvimg', privileges: { standard: true, secure: true } }]);
+
+function imageFile(name) {
+  if (!/^[0-9a-f-]{36}\.(png|jpg)$/.test(name)) throw new Error('Nume de imagine invalid.');
+  return dataFile(path.join('imagini', name));
+}
 
 function readJson(file) {
   try {
@@ -49,6 +58,23 @@ function mapDataUrl(kind) {
   return found && `data:${MIME[found.ext]};base64,${fs.readFileSync(found.file).toString('base64')}`;
 }
 
+const defaultFolder = () => path.join(app.getPath('documents'), 'Referate Verificator');
+
+/** Folderul ales în Setări (creat dacă lipsește) sau cel implicit. */
+function reportsFolder() {
+  // „Copiază ca și cale” din Windows pune ghilimele în jur
+  const chosen = String(readJson(dataFile('store.json'))?.folder ?? '').trim().replace(/^"|"$/g, '');
+  const folder = chosen || defaultFolder();
+  const fail = () => new Error(`Folderul din Setări nu poate fi folosit: ${folder}`);
+  if (!path.isAbsolute(folder)) throw fail();
+  try {
+    fs.mkdirSync(folder, { recursive: true });
+  } catch {
+    throw fail();
+  }
+  return folder;
+}
+
 function printPdf(contents) {
   const mm = (value) => value / 25.4;
   return contents.printToPDF({
@@ -65,6 +91,22 @@ function printPdf(contents) {
 const windowOf = (event) => BrowserWindow.fromWebContents(event.sender);
 
 function registerIpc() {
+  protocol.handle('rvimg', (request) => {
+    try {
+      const name = new URL(request.url).pathname.slice(1);
+      return new Response(fs.readFileSync(imageFile(name)), { headers: { 'content-type': name.endsWith('.png') ? MIME.png : MIME.jpg } });
+    } catch {
+      return new Response(null, { status: 404 });
+    }
+  });
+  ipcMain.handle('image:add', (_e, base64, ext) => {
+    const name = `${crypto.randomUUID()}.${ext === 'jpg' ? 'jpg' : 'png'}`;
+    fs.mkdirSync(dataFile('imagini'), { recursive: true });
+    fs.writeFileSync(imageFile(name), Buffer.from(base64, 'base64'));
+    return name;
+  });
+  ipcMain.handle('image:read', (_e, name) => fs.readFileSync(imageFile(name)).toString('base64'));
+
   ipcMain.handle('store:load', () => readJson(dataFile('store.json')) ?? readJsonSeed(path.join(root, 'seed', 'store.local.json')));
   ipcMain.handle('store:save', (_e, store) => writeText(dataFile('store.json'), JSON.stringify(store, null, 2)));
   ipcMain.handle('referat:list', () => {
@@ -90,8 +132,7 @@ function registerIpc() {
 
   ipcMain.handle('pdf:save', async (event, id, name) => {
     const record = readJson(referatFile(id));
-    const folder = path.join(app.getPath('documents'), 'Referate Verificator');
-    fs.mkdirSync(folder, { recursive: true });
+    const folder = reportsFolder();
     let target = path.join(folder, `${path.basename(name)}.pdf`);
     // nu suprascrie PDF-ul altui referat cu același nume
     for (let n = 2; fs.existsSync(target) && target !== record?.pdf; n++) target = path.join(folder, `${path.basename(name)} (${n}).pdf`);
@@ -103,7 +144,7 @@ function registerIpc() {
   });
 
   ipcMain.handle('pdf:save-as', async (event, name) => {
-    const result = await dialog.showSaveDialog(windowOf(event), { filters: [{ name: 'PDF', extensions: ['pdf'] }], defaultPath: `${name}.pdf` });
+    const result = await dialog.showSaveDialog(windowOf(event), { filters: [{ name: 'PDF', extensions: ['pdf'] }], defaultPath: path.join(reportsFolder(), `${path.basename(name)}.pdf`) });
     if (result.canceled) return null;
     fs.writeFileSync(result.filePath, await printPdf(event.sender));
     shell.showItemInFolder(result.filePath);
@@ -111,8 +152,7 @@ function registerIpc() {
   });
 
   ipcMain.handle('docx:save', async (event, base64, name) => {
-    const folder = path.join(app.getPath('documents'), 'Referate Verificator');
-    fs.mkdirSync(folder, { recursive: true });
+    const folder = reportsFolder();
     const result = await dialog.showSaveDialog(windowOf(event), { filters: [{ name: 'Document Word', extensions: ['docx'] }], defaultPath: path.join(folder, `${path.basename(name)}.docx`) });
     if (result.canceled) return null;
     try {
@@ -129,6 +169,15 @@ function registerIpc() {
     const pdf = readJson(referatFile(id))?.pdf;
     if (!pdf || !pdf.endsWith('.pdf') || !fs.existsSync(pdf)) return false;
     return (await shell.openPath(pdf)) === '';
+  });
+
+  ipcMain.handle('folder:default', () => defaultFolder());
+  ipcMain.handle('folder:pick', async (event, current) => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(windowOf(event), {
+      defaultPath: current || defaultFolder(),
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    return canceled ? null : filePaths[0];
   });
 
   ipcMain.handle('dialog:confirm', async (event, message, action) => {

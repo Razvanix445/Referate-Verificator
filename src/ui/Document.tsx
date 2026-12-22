@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { formatValue } from '../domain/project';
 import { printDocument, type Run } from '../domain/render';
-import type { Block, FieldDef, Part, Settings, Template, Value, Values } from '../domain/types';
+import type { Block, Figure, FieldDef, Part, Settings, Template, Value, Values } from '../domain/types';
+
+import { Gallery, imageUrl } from './Gallery';
 
 export interface EditHandlers {
   active: string | null;
@@ -19,6 +21,15 @@ interface DocumentProps {
 }
 
 type Props = DocumentProps & { edit: EditHandlers };
+
+function Overline({ symbol: [base, index] }: { symbol: [string, string] }) {
+  return (
+    <span className="overline">
+      {base}
+      <sub>{index}</sub>
+    </span>
+  );
+}
 
 /** Câmp de text editabil direct în pagină; textul curge ca restul paragrafului. */
 function TextSlot({ field, value, edit, autoFocus }: { field: FieldDef; value: string; edit: EditHandlers; autoFocus?: boolean }) {
@@ -86,6 +97,8 @@ function Parts({ parts, template, values, settings, edit }: Props & { parts: Par
     if (typeof part === 'string') return <span key={i}>{part}</span>;
     if ('sub' in part) return <sub key={i}>{part.sub}</sub>;
     if ('sup' in part) return <sup key={i}>{part.sup}</sup>;
+    if ('strong' in part) return <strong key={i}>{part.strong}</strong>;
+    if ('overline' in part) return <Overline key={i} symbol={part.overline} />;
     if ('setting' in part) return <span key={i}>{settings[part.setting]}</span>;
     if ('tab' in part) return <span key={i} className="tab" />;
     const field = template.fields.find((f) => f.id === part.field)!;
@@ -129,17 +142,17 @@ function Lines({ block, template, values, edit }: Props & { block: Block }) {
             autoFocus={added.current && i === lines.length - 1}
             edit={{ ...edit, onChange: (_id, text) => set(lines.map((l, j) => (j === i ? (text as string) : l))) }}
           />
-          <button type="button" className="remove" aria-label="Șterge condiția" onClick={() => set(lines.filter((_, j) => j !== i))}>
+          <button type="button" className="remove" aria-label="Șterge rândul" onClick={() => set(lines.filter((_, j) => j !== i))}>
             ×
           </button>
         </p>
       ))}
-      <p className="add-line">
+      <p className={`add-line ${block.style}`}>
         <button type="button" className="add" data-field={field.id} onClick={() => {
           added.current = true;
           set([...lines, '']);
         }}>
-          + adaugă condiție
+          + {field.addLabel ?? 'adaugă rând'}
         </button>
       </p>
     </>
@@ -191,6 +204,19 @@ function EditableDocument(props: Props) {
     >
       {template.body.map((block) => {
               if (block.style === 'number') number += 1;
+              if (block.figures) {
+                const field = template.fields.find((f) => f.id === block.figures)!;
+                const { edit } = props;
+                return (
+                  <Gallery
+                    key={block.id}
+                    field={field}
+                    figures={(props.values[field.id] as Figure[] | undefined) ?? []}
+                    onChange={(figures) => edit.onChange(field.id, figures)}
+                    onFocus={() => edit.onFocus(field.id)}
+                  />
+                );
+              }
               if (block.repeat) return <Lines key={block.id} {...props} block={block} />;
               return (
                 <p key={block.id} className={blockClass(block)} data-marker={block.style === 'number' ? `${number}.` : undefined}>
@@ -205,8 +231,10 @@ function EditableDocument(props: Props) {
 const printedRuns = (runs: Run[]) =>
   runs.map((run, i) => {
     if ('tab' in run) return <span key={i} className="tab" />;
+    if ('overline' in run) return <Overline key={i} symbol={run.overline} />;
     if (run.sub) return <sub key={i}>{run.text}</sub>;
     if (run.sup) return <sup key={i}>{run.text}</sup>;
+    if (run.bold) return <strong key={i}>{run.text}</strong>;
     return <span key={i}>{run.text}</span>;
   });
 
@@ -221,11 +249,26 @@ function PrintableDocument({ template, values, settings }: DocumentProps) {
   const printed = printDocument(template, values, settings);
   return (
     <Sheet header={lines(printed.header)} closing={lines(printed.closing)}>
-      {printed.body.map((p, i) => (
-        <p key={i} className={blockClass(p)} data-marker={p.number ? `${p.number}.` : undefined}>
-          {printedRuns(p.runs)}
-        </p>
-      ))}
+      {printed.body.map((p, i) =>
+        p.rows ? (
+          <div key={i} className="figures">
+            {p.rows.map((row, j) => (
+              <div key={j} className="figure-row">
+                {row.map((figure, k) => (
+                  <figure key={k} className={figure.half ? 'half' : ''}>
+                    {figure.caption && <figcaption>{figure.caption}</figcaption>}
+                    <img src={imageUrl(figure.file)} width={figure.w} height={figure.h} alt="" />
+                  </figure>
+                ))}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p key={i} className={blockClass(p)} data-marker={p.number ? `${p.number}.` : undefined}>
+            {printedRuns(p.runs)}
+          </p>
+        ),
+      )}
     </Sheet>
   );
 }

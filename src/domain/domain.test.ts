@@ -50,7 +50,7 @@ describe('valori', () => {
   });
 
   it('citește proiectul salvat și ignoră valorile de tip greșit', () => {
-    const text = JSON.stringify({ format: 1, templateId: 'referat-a1', values: { sat: 'X', fundatii: 'nu', x: '1' } });
+    const text = JSON.stringify({ format: 1, templateId: 'referat-a1', values: { sat: 'X', parte_scrisa: 'nu', x: '1' } });
     expect(parseProject(text, TEMPLATES).values).toEqual({ sat: 'X' });
     expect(() => parseProject('{', TEMPLATES)).toThrow();
     expect(() => parseProject('{}', TEMPLATES)).toThrow();

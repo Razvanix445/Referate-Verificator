@@ -14,7 +14,7 @@ export function Picker({ field, value, anchor, onChange, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [text, setText] = useState('');
   const [position, setPosition] = useState({ left: 0, top: 0 });
-  const chosen = Array.isArray(value) ? value : value ? [value] : [];
+  const chosen = Array.isArray(value) ? (value as string[]) : value ? [value] : [];
   const multi = field.type === 'multi';
   const options = [...(field.options ?? []), ...chosen.filter((v) => !field.options?.includes(v))];
   const shown = multi ? options : options.filter((o) => o.toLowerCase().includes(text.trim().toLowerCase()));
