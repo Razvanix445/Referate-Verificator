@@ -37,12 +37,12 @@ export const referatA1Calcul: Template = {
 
     ...shared('constr_tip', 'constructii', 'sisteme'),
 
-    { id: 'parte_scrisa', section: 'documente', label: 'Parte scrisă', type: 'multi', custom: true, hint: 'piese scrise', options: ['Memoriu de rezistență', 'studiu geotehnic', 'Memoriu arhitectură', 'breviar de calcul', 'caiet de sarcini'], initial: ['Memoriu de rezistență', 'studiu geotehnic'] },
+    { id: 'parte_scrisa', section: 'documente', label: 'Parte scrisă', type: 'multi', custom: true, hint: 'piese scrise', options: ['Memoriu de rezistență', 'studiu geotehnic', 'Memoriu arhitectură', 'breviar de calcul', 'caiet de sarcini'] },
     { id: 'piese_desenate', section: 'documente', label: 'Piese desenate', type: 'multiline', hint: 'ex. Planșe rezistență – Nivel: fundații; placa peste parter' },
 
-    { id: 'materiale', section: 'calcul', label: 'Materiale', type: 'multiline', hint: '' },
-    { id: 'metoda', section: 'calcul', label: 'Metoda de calcul seismic', type: 'multiline', hint: '' },
-    { id: 'incarcare_utila', section: 'calcul', label: 'Încărcare utilă (kN/mp)', type: 'text', hint: '' },
+    { id: 'materiale', section: 'calcul', label: 'Materiale', type: 'multiline', hint: 'ex. beton C25/30, oțel beton S500, zidărie autoportantă' },
+    { id: 'metoda', section: 'calcul', label: 'Metoda de calcul seismic', type: 'multiline', hint: 'ex. calcul modal cu spectre de răspuns' },
+    { id: 'incarcare_utila', section: 'calcul', label: 'Încărcare utilă (kN/mp)', type: 'text', hint: 'ex. 4' },
     { id: 'figuri', section: 'calcul', label: 'Imagini din calcul', type: 'images', hint: 'imagini', optional: true },
 
     { id: 'faza_exec', section: 'concluzii', label: 'Faza pentru planurile de execuție', type: 'select', options: FAZE, hint: 'faza', initial: 'DE' },

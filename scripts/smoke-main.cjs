@@ -183,8 +183,8 @@ app.on('browser-window-created', (_event, win) => {
       await click(`[...document.querySelectorAll('.screen .figure-tools button')].filter(b => b.textContent === 'Jumătate de lățime')[1]`);
       await click(`[...document.querySelectorAll('.screen .figure-tools button')].filter(b => b.textContent === 'Jumătate de lățime')[1]`);
       const text = await run(`document.querySelector('.print-root').textContent`);
-      check('modificările din formularul cu note', ['Clasa de consecință', 'Natură teren', 'Piese scrise: Memoriu', 'Note de calcul:Materiale'].every((t) => text.includes(t)) && !/Categoria de importanță|AxisVM|C25/.test(text));
-      check('note de calcul fără text de umplutură', await run(`['materiale', 'metoda', 'incarcare_utila'].every(id => { const s = document.querySelector('.screen [data-field="' + id + '"]'); return s.textContent === '' && s.dataset.hint === '' && s.getBoundingClientRect().width > 100; })`));
+      check('modificările din formularul cu note', ['Clasa de consecință', 'Natură teren', 'Piese scrise: ..........', 'Note de calcul:Materiale'].every((t) => text.includes(t)) && !/Categoria de importanță|AxisVM|C25/.test(text));
+      check('note de calcul goale, doar cu placeholder', await run(`['materiale', 'metoda', 'incarcare_utila'].every(id => { const s = document.querySelector('.screen [data-field="' + id + '"]'); return s.textContent === '' && s.dataset.hint.startsWith('ex. ') && !document.querySelector('.print-root').textContent.includes(s.dataset.hint); })`));
       await run(`${slot('materiale')}.scrollIntoView({ block: 'start' }); null`);
       await shot('7-note.png');
       check('două imagini alăturate', await run(`document.querySelectorAll('.print-root .figure-row').length === 2`));
