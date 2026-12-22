@@ -25,6 +25,7 @@ Alegi formularul din meniu, completezi direct pe pagina A4 și salvezi PDF sau W
 | `src/domain/` | valori, progres, proiecte, zone (ag, sk, qb) |
 | `src/ui/` | pagina A4, structura, panoul de proprietăți, setări |
 | `electron/` | fereastra, fișiere, export PDF |
+| `seed/maps/` | hărțile de zonare și lista localităților |
 | `seed/*.local.*` | date personale inițiale (nu intră în git) |
 
 Un formular nou se adaugă ca fișier în `src/templates/` și se trece în `src/templates/index.ts`; apare singur în meniu.
@@ -36,7 +37,7 @@ Valorile ag, sk, qb se completează din numele localității (centrul satului), 
 localitățile reținute de tine; verifică-le. Lista localităților (`seed/maps/localitati.json`) vine de la
 [GeoNames](https://www.geonames.org/) (CC BY 4.0) și se generează cu `python scripts/import-places.py <RO.txt>`.
 
-Hărțile (`seed/maps/`, nu intră în git) provin de la
+Hărțile (`seed/maps/`, incluse în depozitul privat; nu le publica fără acordul autorilor) provin de la
 <https://www.encipedia.org/articole/proiectare/resurse-utile/harti-de-zonare> (autor hărți: UTCB).
 Imaginile sunt fișierele PNG din pagini, iar `zonare.json` se generează din hărțile interactive:
 `python scripts/import-zones.py <folder cu ag.kml, sk.kml, qb.kml>`. Au caracter informativ.
