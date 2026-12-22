@@ -1,4 +1,5 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, shell } = require('electron');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -8,6 +9,14 @@ const MAP_KINDS = ['ag', 'sk', 'qb'];
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 
 const dataFile = (name) => path.join(app.getPath('userData'), name);
+
+// imaginile din referate se afișează prin rvimg://i/<fișier>
+protocol.registerSchemesAsPrivileged([{ scheme: 'rvimg', privileges: { standard: true, secure: true } }]);
+
+function imageFile(name) {
+  if (!/^[0-9a-f-]{36}\.(png|jpg)$/.test(name)) throw new Error('Nume de imagine invalid.');
+  return dataFile(path.join('imagini', name));
+}
 
 function readJson(file) {
   try {
@@ -82,6 +91,22 @@ function printPdf(contents) {
 const windowOf = (event) => BrowserWindow.fromWebContents(event.sender);
 
 function registerIpc() {
+  protocol.handle('rvimg', (request) => {
+    try {
+      const name = new URL(request.url).pathname.slice(1);
+      return new Response(fs.readFileSync(imageFile(name)), { headers: { 'content-type': name.endsWith('.png') ? MIME.png : MIME.jpg } });
+    } catch {
+      return new Response(null, { status: 404 });
+    }
+  });
+  ipcMain.handle('image:add', (_e, base64, ext) => {
+    const name = `${crypto.randomUUID()}.${ext === 'jpg' ? 'jpg' : 'png'}`;
+    fs.mkdirSync(dataFile('imagini'), { recursive: true });
+    fs.writeFileSync(imageFile(name), Buffer.from(base64, 'base64'));
+    return name;
+  });
+  ipcMain.handle('image:read', (_e, name) => fs.readFileSync(imageFile(name)).toString('base64'));
+
   ipcMain.handle('store:load', () => readJson(dataFile('store.json')) ?? readJsonSeed(path.join(root, 'seed', 'store.local.json')));
   ipcMain.handle('store:save', (_e, store) => writeText(dataFile('store.json'), JSON.stringify(store, null, 2)));
   ipcMain.handle('referat:list', () => {

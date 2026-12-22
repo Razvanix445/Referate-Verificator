@@ -4,7 +4,7 @@ import { JUDETE } from './judete';
 const f = (field: string) => ({ field });
 const tab = { tab: true } as const;
 
-const FAZE = ['PAC', 'PAC + PTh', 'PTh', 'PTh + DE', 'DE'];
+export const FAZE = ['PAC', 'PAC + PTh', 'PTh', 'PTh + DE', 'DE'];
 
 export const referatA1: Template = {
   id: 'referat-a1',
@@ -66,7 +66,7 @@ export const referatA1: Template = {
     { id: 'parte_scrisa', section: 'documente', label: 'Parte scrisă', type: 'multi', custom: true, hint: 'piese scrise', options: ['Memoriu arhitectură', 'Memoriu rezistență', 'studiu geotehnic', 'caiet de sarcini', 'breviar de calcul'] },
     { id: 'parte_desenata', section: 'documente', label: 'Parte desenată', type: 'multi', custom: true, join: '; ', hint: 'piese desenate', options: ['Planșe arhitectură', 'Planșe rezistență', 'Plan fundații', 'Detalii fundații', 'Plan cofraj și armare planșeu', 'Plan șarpantă'] },
     { id: 'faza_exec', section: 'documente', label: 'Faza pentru planurile de execuție', type: 'select', options: FAZE, hint: 'faza', initial: 'PTh + DE' },
-    { id: 'conditii', section: 'documente', label: 'Condiții suplimentare', type: 'lines', hint: 'scrie condiția', optional: true },
+    { id: 'conditii', section: 'documente', label: 'Condiții suplimentare', type: 'lines', hint: 'scrie condiția', optional: true, addLabel: 'adaugă condiție' },
   ],
   header: [
     ['Numele și prenumele verificatorului atestat:', tab, 'Nr. ', f('nr_referat'), ' Data ', f('data_referat')],

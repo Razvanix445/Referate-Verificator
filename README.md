@@ -44,7 +44,8 @@ Imaginile sunt fișierele PNG din pagini, iar `zonare.json` se generează din h�
 
 ## Reguli de completare
 
-- Numărul referatului pornește de la 635 și crește cu fiecare referat (se poate modifica de mână).
+- Numărul referatului pornește de la 635 și crește cu fiecare referat, la comun pentru ambele formulare (se poate modifica de mână).
+- Formularul cu note de calcul primește imagini PNG/JPG: buton, Ctrl+V sau tragere peste pagină. Se păstrează în folderul aplicației.
 - Data este cea de azi la crearea referatului.
 - PDF-ul și Word-ul se salvează în folderul ales în Setări (implicit `Documente\Referate Verificator`).
 

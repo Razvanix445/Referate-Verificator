@@ -1,4 +1,4 @@
-export type FieldType = 'text' | 'multiline' | 'number' | 'date' | 'select' | 'multi' | 'lines';
+export type FieldType = 'text' | 'multiline' | 'number' | 'date' | 'select' | 'multi' | 'lines' | 'images';
 
 /** Mărimile care se citesc din hărțile de zonare. */
 export type MapKind = 'ag' | 'sk' | 'qb';
@@ -20,10 +20,22 @@ export interface FieldDef {
   /** Se rețin valorile introduse, pentru sugestii data viitoare. */
   remember?: boolean;
   source?: string;
-  initial?: string;
+  initial?: string | string[];
+  /** Textul butonului care adaugă un rând (tipul `lines`). */
+  addLabel?: string;
 }
 
-export type Value = string | string[];
+/** O imagine din referat; fișierul stă în folderul aplicației, aici doar numele lui. */
+export interface Figure {
+  file: string;
+  w: number;
+  h: number;
+  caption: string;
+  /** Jumătate de lățime: două imagini consecutive stau alăturat. */
+  half?: boolean;
+}
+
+export type Value = string | string[] | Figure[];
 export type Values = Record<string, Value>;
 
 export type Part =
@@ -33,11 +45,12 @@ export type Part =
   | { setting: keyof Settings }
   | { sub: string }
   | { sup: string }
+  | { strong: string }
   /** Simbol cu indice și linie deasupra, ca p̄conv din formulele Word: [literă, indice]. */
   | { overline: [string, string] }
   | { tab: true };
 
-export type BlockStyle = 'title' | 'heading' | 'text' | 'number' | 'dash' | 'check';
+export type BlockStyle = 'title' | 'heading' | 'text' | 'number' | 'dash' | 'check' | 'sub' | 'indent' | 'figures';
 
 export interface Block {
   id: string;
@@ -45,9 +58,10 @@ export interface Block {
   parts: Part[];
   bold?: boolean;
   italic?: boolean;
-  /** Blocul dispare din document dacă acest câmp e gol. */
   /** Câte un paragraf pentru fiecare rând al acestui câmp de tip `lines`. */
   repeat?: string;
+  /** Galeria de imagini a acestui câmp de tip `images`. */
+  figures?: string;
 }
 
 export interface Section {

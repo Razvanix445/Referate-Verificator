@@ -82,7 +82,7 @@ export function App() {
     window.api
       .listReferate()
       .then((saved) => {
-        const number = template.numbering && nextNumber(template, saved, store.lastNumbers?.[template.id]);
+        const number = template.numbering && nextNumber(template, saved, store.lastNumber);
         go({ name: 'editor', referat: createReferat(template, number) });
       })
       .catch(fail);

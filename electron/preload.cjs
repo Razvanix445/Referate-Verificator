@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld('api', {
   openPdf: call('pdf:open'),
   pickFolder: call('folder:pick'),
   defaultFolder: call('folder:default'),
+  addImage: call('image:add'),
+  readImage: call('image:read'),
   takeDraft: call('draft:take'),
   confirm: call('dialog:confirm'),
   loadPlaces: call('places:load'),

@@ -149,6 +149,53 @@ app.on('browser-window-created', (_event, win) => {
       await click(button('Șterge'));
       await wait(1500);
       check('ștergere în Coșul de reciclare', saved().length === before - 1);
+
+      // formularul cu note de calcul și imagini
+      await click(button('Formulare'));
+      await click(`document.querySelector('.card[data-template="referat-a1-calcul"]')`);
+      check('numărul continuă din formularul celălalt', (await run(`${slot('nr_referat')}.textContent`)) === '636');
+      const addLine = async (label, text) => {
+        await click(button(label));
+        await page.insertText(text);
+        await wait(200);
+      };
+      await addLine('+ adaugă construcție', 'Imobil P+2 - cu o suprafață desfășurată de 889mp, regim de înălțime parter+două niveluri;');
+      await addLine('+ adaugă construcție', 'Spațiu recreere - cu o suprafață desfășurată de 240mp;');
+      await addLine('+ adaugă sistem structural', 'Construcție propusă imobil P+2, cu suprastructura în cadre de beton armat;');
+      // trei „capturi de ecran” desenate, trimise ca la Ctrl+V
+      await run(`(async () => {
+        const data = new DataTransfer();
+        for (const [name, color, w, h] of [['a', '#2a6', 2400, 700], ['b', '#36c', 800, 700], ['c', '#c63', 800, 700]]) {
+          const canvas = new OffscreenCanvas(w, h);
+          const g = canvas.getContext('2d');
+          g.fillStyle = color;
+          g.fillRect(0, 0, w, h);
+          g.fillStyle = '#fff';
+          g.font = '200px sans-serif';
+          g.fillText(name, 100, 300);
+          data.items.add(new File([await canvas.convertToBlob()], name + '.png', { type: 'image/png' }));
+        }
+        window.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data }));
+      })()`);
+      await wait(2000);
+      const current = () => saved().find((r) => r.templateId === 'referat-a1-calcul');
+      check('trei imagini lipite, cea mare micșorată', current().values.figuri.length === 3 && current().values.figuri[0].w === 2000);
+      await click(`[...document.querySelectorAll('.screen .figure-tools button')].filter(b => b.textContent === 'Jumătate de lățime')[1]`);
+      await click(`[...document.querySelectorAll('.screen .figure-tools button')].filter(b => b.textContent === 'Jumătate de lățime')[1]`);
+      check('două imagini alăturate', await run(`document.querySelectorAll('.print-root .figure-row').length === 2`));
+      await run(`document.querySelector('.screen .caption').focus(); null`);
+      await page.insertText('Calcul modal:');
+      await wait(300);
+      await run(`document.querySelector('.screen .figures').scrollIntoView(); null`);
+      await shot('6-imagini.png');
+      await click(button('Salvează PDF Ctrl S'));
+      await wait(2500);
+      fs.copyFileSync(current().pdf, path.join(out, 'calcul.pdf'));
+      await click(button('Salvează Word'));
+      await wait(1500);
+      const word = fs.readdirSync(documents).find((n) => n.startsWith('636') && n.endsWith('.docx'));
+      check('Word cu imagini', Boolean(word));
+      if (word) fs.copyFileSync(path.join(documents, word), path.join(out, 'calcul.docx'));
       check(`fără erori în consolă ${errors.join(' | ')}`, errors.length === 0);
     } catch (error) {
       check(String(error), false);

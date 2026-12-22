@@ -11,8 +11,8 @@ export interface Store {
   theme: Theme;
   /** Folderul în care se salvează referatele; gol = Documente\Referate Verificator. */
   folder?: string;
-  /** Cel mai mare număr deja exportat, pe formular. */
-  lastNumbers?: Record<string, number>;
+  /** Cel mai mare număr deja exportat, comun tuturor formularelor. */
+  lastNumber?: number;
 }
 
 /** Un referat păstrat în aplicație. */
@@ -39,6 +39,9 @@ export interface Api {
   pickFolder(current: string): Promise<string | null>;
   defaultFolder(): Promise<string>;
   /** Ciorna din versiunea anterioară, de mutat o singură dată în listă. */
+  /** Păstrează o imagine în folderul aplicației; întoarce numele fișierului. */
+  addImage(base64: string, ext: 'png' | 'jpg'): Promise<string>;
+  readImage(file: string): Promise<string>;
   takeDraft(): Promise<{ project: Project } | null>;
   confirm(message: string, action: string): Promise<boolean>;
   loadPlaces(): Promise<Place[] | null>;

@@ -19,6 +19,20 @@
 .block.number::before { content: attr(data-marker); position: absolute; left: 6.4mm; }
 .block.dash::before { content: '-'; position: absolute; left: 12.7mm; }
 .block.check::before { content: '✓'; position: absolute; left: 20mm; }
+.block.indent { padding-left: 12.7mm; }
+.block.sub { padding-left: 33mm; }
+.block.sub::before { content: 'o'; position: absolute; left: 27mm; }
+.add-line.sub { padding-left: 33mm; }
+.figures { margin: 3mm 0; }
+.figure-row { display: flex; gap: 4mm; align-items: flex-start; margin-bottom: 3mm; break-inside: avoid; }
+.figure-row figure { flex: 0 0 100%; min-width: 0; margin: 0; }
+.figure-row figure.half { flex-basis: calc(50% - 2mm); }
+.figure-row img { display: block; width: 100%; height: auto; max-height: 215mm; object-fit: contain; object-position: left top; }
+.figure-row .caption { display: block; width: 100%; font: inherit; color: inherit; background: none; border: none; border-bottom: 1px dashed #9cc9dc; padding: 0; }
+.figure-tools { display: flex; gap: 4px; margin-top: 2px; font: 9pt 'Segoe UI', sans-serif; }
+.figure-tools button { font: inherit; color: #0b6e99; background: #fff; border: 1px solid #9cc9dc; padding: 0 6px; }
+.figure-tools button:disabled { opacity: 0.4; }
+.figure-hint { font: 9pt 'Segoe UI', sans-serif; color: #666; margin-left: 8px; }
 .bold { font-weight: 700; }
 .italic { font-style: italic; }
 .closing { margin-top: 24mm; break-inside: avoid; }
