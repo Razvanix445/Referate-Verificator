@@ -87,6 +87,8 @@ export interface Template {
   /** Câmpul numerotat automat și primul număr. */
   numbering?: { field: string; start: number };
   summary(values: Values): Summary;
+  /** Aduce valorile salvate de o versiune mai veche la câmpurile de acum. */
+  upgrade?(saved: Record<string, unknown>): Record<string, unknown>;
   sections: Section[];
   fields: FieldDef[];
   header: Part[][];

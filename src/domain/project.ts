@@ -97,9 +97,10 @@ export function parseProject(text: string, templates: Template[]): Project {
   }
   const template = templates.find((t) => t.id === p.templateId);
   if (!template) throw new Error('Proiectul folosește un formular necunoscut.');
+  const saved: Record<string, unknown> = template.upgrade?.(p.values) ?? p.values;
   const values: Values = {};
   for (const f of template.fields) {
-    const v = p.values[f.id];
+    const v = saved[f.id];
     if (f.type === 'multi' || f.type === 'lines') {
       if (Array.isArray(v)) values[f.id] = v.filter((x): x is string => typeof x === 'string');
       // proiectele mai vechi țineau condițiile într-un singur text

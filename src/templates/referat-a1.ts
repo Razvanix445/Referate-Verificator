@@ -6,6 +6,24 @@ const tab = { tab: true } as const;
 
 export const FAZE = ['PAC', 'PAC + PTh', 'PTh', 'PTh + DE', 'DE'];
 
+/** Referatele de dinainte descriau construcția într-o singură frază; o păstrează ca rânduri. */
+function upgradeConstruction(saved: Record<string, unknown>): Record<string, unknown> {
+  const text = (id: string) => {
+    const v = saved[id];
+    return Array.isArray(v) ? v.join(', ') : typeof v === 'string' ? v.trim() : '';
+  };
+  const part = (label: string, id: string, unit = '') => (text(id) ? `${label}${text(id)}${unit}` : '');
+  const building = [part('cu regim de înălțime ', 'regim'), part('suprafață desfășurată de ', 'suprafata', 'mp')].filter(Boolean).join(', ');
+  const structure = [part('fundații ', 'fundatii'), part('suprastructură: ', 'suprastructura')].filter(Boolean).join(', ');
+  const kind = text('tip_constructie') || 'propusă';
+  return {
+    ...saved,
+    ...(saved.tip_constructie !== undefined && saved.constr_tip === undefined && { constr_tip: kind === 'existentă' ? 'existente' : 'noi' }),
+    ...(building && !saved.constructii && { constructii: [`Construcție ${kind} ${building};`] }),
+    ...(structure && !saved.sisteme && { sisteme: [`${structure[0].toUpperCase()}${structure.slice(1)}.`] }),
+  };
+}
+
 export const referatA1: Template = {
   id: 'referat-a1',
   code: 'A1',
@@ -22,6 +40,7 @@ export const referatA1: Template = {
     };
   },
   numbering: { field: 'nr_referat', start: 635 },
+  upgrade: upgradeConstruction,
   sections: [
     { id: 'antet', title: 'Antet și proiect' },
     { id: 'identificare', title: 'Date de identificare' },
@@ -57,11 +76,9 @@ export const referatA1: Template = {
     { id: 'p_teren', section: 'seism', label: 'p̄conv teren (kPa)', type: 'number', hint: 'p̄conv', source: 'Aviz / studiu geotehnic' },
     { id: 'natura_teren', section: 'seism', label: 'Natura terenului', type: 'select', custom: true, hint: 'natura terenului', source: 'Aviz / studiu geotehnic', options: ['praf nisipos', 'argilă', 'argilă prăfoasă', 'praf argilos', 'nisip', 'pietriș cu nisip', 'rocă'] },
 
-    { id: 'tip_constructie', section: 'constructie', label: 'Construcție', type: 'select', options: ['propusă', 'existentă'], hint: 'propusă/existentă', initial: 'propusă' },
-    { id: 'regim', section: 'constructie', label: 'Regim de înălțime', type: 'select', custom: true, hint: 'regim de înălțime', options: ['parter', 'parter + mansardă', 'parter + etaj', 'demisol + parter', 'subsol + parter', 'parter + etaj + mansardă'] },
-    { id: 'suprafata', section: 'constructie', label: 'Suprafață desfășurată (mp)', type: 'number', hint: 'suprafața' },
-    { id: 'fundatii', section: 'constructie', label: 'Fundații', type: 'multi', custom: true, hint: 'tipul fundațiilor', options: ['continue beton armat', 'continue beton simplu', 'izolate beton armat', 'radier general'] },
-    { id: 'suprastructura', section: 'constructie', label: 'Suprastructură', type: 'multi', custom: true, hint: 'suprastructura', options: ['zidărie confinată', 'cadre beton armat', 'structură metalică', 'structură din lemn', 'planșeu beton armat peste parter', 'planșeu din lemn', 'șarpantă lemn în două ape', 'șarpantă lemn în patru ape', 'acoperiș tip terasă'] },
+    { id: 'constr_tip', section: 'constructie', label: 'Construcții noi / existente', type: 'select', options: ['noi', 'existente'], hint: 'noi/existente', initial: 'noi' },
+    { id: 'constructii', section: 'constructie', label: 'Construcții', type: 'lines', hint: 'denumire - cu o suprafață desfășurată de …mp, regim de înălțime …;', addLabel: 'adaugă construcție' },
+    { id: 'sisteme', section: 'constructie', label: 'Sistem structural', type: 'lines', hint: 'construcția, fundațiile și suprastructura;', addLabel: 'adaugă sistem structural' },
 
     { id: 'parte_scrisa', section: 'documente', label: 'Parte scrisă', type: 'multi', custom: true, hint: 'piese scrise', options: ['Memoriu arhitectură', 'Memoriu rezistență', 'studiu geotehnic', 'caiet de sarcini', 'breviar de calcul'] },
     { id: 'parte_desenata', section: 'documente', label: 'Parte desenată', type: 'multi', custom: true, join: '; ', hint: 'piese desenate', options: ['Planșe arhitectură', 'Planșe rezistență', 'Plan fundații', 'Detalii fundații', 'Plan cofraj și armare planșeu', 'Plan șarpantă'] },
@@ -91,7 +108,10 @@ export const referatA1: Template = {
     { id: 'sk', style: 'check', parts: ['Zonă de încărcare din zăpadă (CR1-1-3/2012): s', { sub: 'k' }, '=', f('sk'), ' kN/m', { sup: '2' }] },
     { id: 'qb', style: 'check', parts: ['Presiunea de referință a vântului (CR1-1-4/2012): q', { sub: 'b' }, '=', f('qb'), ' kPa'] },
     { id: 'teren', style: 'check', parts: ['Natură teren (aviz geotehnic): ', { overline: ['p', 'conv'] }, '=', f('p_teren'), 'kPa, ', f('natura_teren'), ' ;'] },
-    { id: 'constr', style: 'check', parts: ['Construcție ', f('tip_constructie'), ' cu regim de înălțime ', f('regim'), ', suprafață desfășurată de ', f('suprafata'), 'mp, fundații ', f('fundatii'), ', suprastructură: ', f('suprastructura'), '.'] },
+    { id: 'constr', style: 'check', parts: ['Construcții ', f('constr_tip'), ':'] },
+    { id: 'constr_lista', style: 'sub', repeat: 'constructii', parts: [] },
+    { id: 'sistem', style: 'check', parts: ['Sistem structural:'] },
+    { id: 'sistem_lista', style: 'sub', repeat: 'sisteme', parts: [] },
 
     { id: 'h3', style: 'number', bold: true, italic: true, parts: ['Documente care se prezintă la verificare:'] },
     { id: 'ps', style: 'dash', parts: ['Parte scrisă: ', f('parte_scrisa'), ';'] },

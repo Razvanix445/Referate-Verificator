@@ -80,7 +80,7 @@ app.on('browser-window-created', (_event, win) => {
       await page.insertText('A doua condiție');
       await wait(300);
       await click(button('+ adaugă condiție'));
-      await click(`[...document.querySelectorAll('.screen .remove')][2]`);
+      await click(`[...document.querySelectorAll('.screen .remove')].at(-1)`);
       check('două condiții păstrate', JSON.stringify(saved()[0].values.conditii) === JSON.stringify(['Prima condiție', 'A doua condiție']));
       await click(button('Salvează PDF'.concat(' Ctrl S')));
       await wait(1500);
@@ -182,6 +182,11 @@ app.on('browser-window-created', (_event, win) => {
       check('trei imagini lipite, cea mare micșorată', current().values.figuri.length === 3 && current().values.figuri[0].w === 2000);
       await click(`[...document.querySelectorAll('.screen .figure-tools button')].filter(b => b.textContent === 'Jumătate de lățime')[1]`);
       await click(`[...document.querySelectorAll('.screen .figure-tools button')].filter(b => b.textContent === 'Jumătate de lățime')[1]`);
+      const text = await run(`document.querySelector('.print-root').textContent`);
+      check('modificările din formularul cu note', ['Clasa de consecință', 'Natură teren', 'Piese scrise: Memoriu', 'Note de calcul:Materiale'].every((t) => text.includes(t)) && !/Categoria de importanță|AxisVM|C25/.test(text));
+      check('note de calcul fără text de umplutură', await run(`['materiale', 'metoda', 'incarcare_utila'].every(id => { const s = document.querySelector('.screen [data-field="' + id + '"]'); return s.textContent === '' && s.dataset.hint === '' && s.getBoundingClientRect().width > 100; })`));
+      await run(`${slot('materiale')}.scrollIntoView({ block: 'start' }); null`);
+      await shot('7-note.png');
       check('două imagini alăturate', await run(`document.querySelectorAll('.print-root .figure-row').length === 2`));
       await run(`document.querySelector('.screen .caption').focus(); null`);
       await page.insertText('Calcul modal:');

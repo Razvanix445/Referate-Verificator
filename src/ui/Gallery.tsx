@@ -96,7 +96,7 @@ export function Gallery({ field, figures, onChange, onFocus }: Props) {
             const i = index++;
             return (
               <figure key={i} className={figure.half ? 'half' : ''}>
-                <input type="text" className="caption" value={figure.caption} placeholder="titlu (ex. Modul 1:) – opțional" aria-label="Titlul imaginii" onChange={(e) => change(i, { ...figure, caption: e.target.value })} />
+                <input type="text" className="caption" value={figure.caption} title="Titlul imaginii (opțional)" aria-label="Titlul imaginii" onChange={(e) => change(i, { ...figure, caption: e.target.value })} />
                 <img src={imageUrl(figure.file)} width={figure.w} height={figure.h} alt={figure.caption} />
                 <div className="figure-tools">
                   <button type="button" onClick={() => change(i, { ...figure, half: !figure.half })}>{figure.half ? 'Lățime întreagă' : 'Jumătate de lățime'}</button>

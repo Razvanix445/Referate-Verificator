@@ -37,3 +37,17 @@ describe('imagini', () => {
     expect(parseProject(JSON.stringify(project), [referatA1Calcul]).values.figuri).toEqual([good]);
   });
 });
+
+describe('referate salvate de versiuni mai vechi', () => {
+  it('păstrează descrierea construcției ca rânduri', () => {
+    const old = { format: 1, templateId: 'referat-a1', values: { tip_constructie: 'propusă', regim: 'parter', suprafata: '143', fundatii: ['continue beton armat'], suprastructura: ['zidărie confinată', 'șarpantă lemn'] } };
+    const { values } = parseProject(JSON.stringify(old), [referatA1]);
+    expect(values.constructii).toEqual(['Construcție propusă cu regim de înălțime parter, suprafață desfășurată de 143mp;']);
+    expect(values.constr_tip).toBe('noi');
+    expect(values.sisteme).toEqual(['Fundații continue beton armat, suprastructură: zidărie confinată, șarpantă lemn.']);
+  });
+  it('nu inventează rânduri când nu era nimic completat', () => {
+    const empty = { format: 1, templateId: 'referat-a1', values: { tip_constructie: 'propusă' } };
+    expect(parseProject(JSON.stringify(empty), [referatA1]).values.constructii).toBeUndefined();
+  });
+});

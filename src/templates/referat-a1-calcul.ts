@@ -33,21 +33,16 @@ export const referatA1Calcul: Template = {
 
     ...shared('judet', 'uat_tip', 'uat', 'sat', 'nr_amplasament'),
 
-    { id: 'categorie', section: 'seism', label: 'Categoria de importanță', type: 'select', options: ['A', 'B', 'C', 'D'], hint: 'categoria' },
-    ...shared('ag', 'importanta', 'sk', 'qb'),
+    ...shared('cc', 'nvp', 'ag', 'importanta', 'sk', 'qb', 'p_teren', 'natura_teren'),
 
-    { id: 'constr_tip', section: 'constructie', label: 'Construcții noi / existente', type: 'select', options: ['noi', 'existente'], hint: 'noi/existente', initial: 'noi' },
-    { id: 'constructii', section: 'constructie', label: 'Construcții', type: 'lines', hint: 'denumire - cu o suprafață desfășurată de …mp, regim de înălțime …;', addLabel: 'adaugă construcție' },
-    { id: 'sisteme', section: 'constructie', label: 'Sistem structural', type: 'lines', hint: 'construcția, infrastructura și suprastructura;', addLabel: 'adaugă sistem structural' },
+    ...shared('constr_tip', 'constructii', 'sisteme'),
 
     { id: 'parte_scrisa', section: 'documente', label: 'Parte scrisă', type: 'multi', custom: true, hint: 'piese scrise', options: ['Memoriu de rezistență', 'studiu geotehnic', 'Memoriu arhitectură', 'breviar de calcul', 'caiet de sarcini'], initial: ['Memoriu de rezistență', 'studiu geotehnic'] },
     { id: 'piese_desenate', section: 'documente', label: 'Piese desenate', type: 'multiline', hint: 'ex. Planșe rezistență – Nivel: fundații; placa peste parter' },
 
-    { id: 'obiect_calcul', section: 'calcul', label: 'Construcția calculată', type: 'text', hint: 'ex. Imobil P+2' },
-    { id: 'materiale', section: 'calcul', label: 'Materiale', type: 'multiline', hint: 'materiale', initial: 'beton C25/30, oțel beton S500, zidărie autoportantă.' },
-    { id: 'metoda', section: 'calcul', label: 'Metoda de calcul seismic', type: 'multiline', hint: 'metoda', initial: 'calcul modal cu spectre de răspuns.' },
-    { id: 'program', section: 'calcul', label: 'Calcul structural', type: 'multiline', hint: 'descrierea calculului', initial: 'Calcul structural la acțiunea forțelor laterale și verticale cu utilizarea programului AxisVM metoda elementelor finite.' },
-    { id: 'incarcare_utila', section: 'calcul', label: 'Încărcare utilă (kN/mp)', type: 'text', hint: 'kN/mp' },
+    { id: 'materiale', section: 'calcul', label: 'Materiale', type: 'multiline', hint: '' },
+    { id: 'metoda', section: 'calcul', label: 'Metoda de calcul seismic', type: 'multiline', hint: '' },
+    { id: 'incarcare_utila', section: 'calcul', label: 'Încărcare utilă (kN/mp)', type: 'text', hint: '' },
     { id: 'figuri', section: 'calcul', label: 'Imagini din calcul', type: 'images', hint: 'imagini', optional: true },
 
     { id: 'faza_exec', section: 'concluzii', label: 'Faza pentru planurile de execuție', type: 'select', options: FAZE, hint: 'faza', initial: 'DE' },
@@ -66,21 +61,15 @@ export const referatA1Calcul: Template = {
     referatA1.body.find((b) => b.id === 'amp')!,
 
     { id: 'h2', style: 'number', bold: true, italic: true, parts: ['Caracteristicile principale ale proiectului și ale construcțiilor:'] },
-    { id: 'categorie', style: 'check', parts: ['Categoria de importanță (H.G.nr.766/1997): ', f('categorie')] },
-    ...referatA1.body.filter((b) => ['ag', 'sk', 'qb'].includes(b.id)),
-    { id: 'constr', style: 'check', parts: ['Construcții ', f('constr_tip'), ':'] },
-    { id: 'constr_lista', style: 'sub', repeat: 'constructii', parts: [] },
-    { id: 'sistem', style: 'check', parts: ['Sistem structural:'] },
-    { id: 'sistem_lista', style: 'sub', repeat: 'sisteme', parts: [] },
+    ...referatA1.body.filter((b) => ['cc', 'ag', 'sk', 'qb', 'teren', 'constr', 'constr_lista', 'sistem', 'sistem_lista'].includes(b.id)),
 
     { id: 'h3', style: 'number', bold: true, italic: true, parts: ['Documente care se prezintă la verificare:'] },
-    { id: 'ps', style: 'dash', parts: [f('parte_scrisa'), ';'] },
+    { id: 'ps', style: 'dash', parts: ['Piese scrise: ', f('parte_scrisa'), ';'] },
     { id: 'pd', style: 'dash', parts: ['Piese desenate: ', f('piese_desenate'), '.'] },
 
-    { id: 'h4', style: 'number', bold: true, italic: true, parts: ['Note de calcul: ', f('obiect_calcul')] },
+    { id: 'h4', style: 'number', bold: true, italic: true, parts: ['Note de calcul:'] },
     { id: 'mat', style: 'indent', parts: ['Materiale: ', f('materiale')] },
     { id: 'met', style: 'indent', italic: true, parts: ['Metoda de calcul structural seismic: ', f('metoda')] },
-    { id: 'prog', style: 'indent', italic: true, parts: [f('program')] },
     { id: 'util', style: 'indent', italic: true, parts: ['Încărcare utilă = ', f('incarcare_utila'), ' kN/mp'] },
     { id: 'figuri', style: 'figures', figures: 'figuri', parts: [] },
 
