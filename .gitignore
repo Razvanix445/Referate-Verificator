@@ -1,0 +1,8 @@
+node_modules/
+dist/
+release/
+smoke-out/
+# date personale: rămân doar local
+seed/*.local.*
+# hărți preluate de la terți
+seed/maps/

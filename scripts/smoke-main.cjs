@@ -1,0 +1,137 @@
+const { app, dialog, shell } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const out = path.join(root, 'smoke-out');
+const userData = path.join(out, 'userData');
+const documents = path.join(out, 'documente');
+fs.mkdirSync(userData, { recursive: true });
+fs.mkdirSync(documents, { recursive: true });
+app.setPath('userData', userData);
+app.setPath('documents', documents);
+// răspunde „da” la confirmări și nu deschide ferestre de Explorer
+dialog.showMessageBox = async () => ({ response: 0 });
+shell.showItemInFolder = () => {};
+// „Salvează ca”: acceptă numele propus, în folderul de test
+dialog.showSaveDialog = async (_win, options) => ({ canceled: false, filePath: path.join(documents, path.basename(options.defaultPath)) });
+
+// exemplul local intră ca ciornă veche, ca să fie verificată și mutarea ei în listă
+const example = path.join(root, 'seed', 'exemplu-615.local.referat');
+const project = JSON.parse(fs.readFileSync(example, 'utf8'));
+fs.writeFileSync(path.join(userData, 'draft.json'), JSON.stringify({ project }));
+// fără zone reținute, ca rezultatul hărții să nu fie mascat
+const seed = JSON.parse(fs.readFileSync(path.join(root, 'seed', 'store.local.json'), 'utf8'));
+fs.writeFileSync(path.join(userData, 'store.json'), JSON.stringify({ ...seed, zones: [] }));
+
+require('../electron/main.cjs');
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+app.on('browser-window-created', (_event, win) => {
+  const page = win.webContents;
+  const errors = [];
+  page.on('console-message', (e) => e.level === 'error' && errors.push(e.message));
+  const run = (code) => page.executeJavaScript(code);
+  const shot = async (name) => {
+    await wait(500);
+    fs.writeFileSync(path.join(out, name), (await page.capturePage()).toPNG());
+  };
+  const check = (name, ok) => {
+    console.log(`${ok ? 'OK  ' : 'FAIL'} ${name}`);
+    if (!ok) process.exitCode = 1;
+  };
+  const slot = (id) => `document.querySelector('.screen [data-field="${id}"]')`;
+  const button = (text, scope = '.screen') => `[...document.querySelectorAll('${scope} button')].find(b => b.textContent.trim().startsWith('${text}'))`;
+  const click = async (code) => {
+    await run(`${code}.click(); null`);
+    await wait(400);
+  };
+  const type = async (id, text) => {
+    await run(`${slot(id)}.focus(); document.execCommand('selectAll'); null`);
+    await page.insertText(text);
+    await wait(300);
+  };
+  const saved = () => {
+    const folder = path.join(userData, 'referate');
+    return fs.existsSync(folder) ? fs.readdirSync(folder).filter((n) => n.endsWith('.json')).map((n) => JSON.parse(fs.readFileSync(path.join(folder, n), 'utf8'))) : [];
+  };
+  const pdfs = () => {
+    const folder = path.join(documents, 'Referate Verificator');
+    return fs.existsSync(folder) ? fs.readdirSync(folder) : [];
+  };
+
+  page.once('did-finish-load', async () => {
+    try {
+      win.focus();
+      page.focus();
+      // evenimentele de focus nu pornesc într-o fereastră din fundal
+      page.debugger.attach();
+      await page.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
+      await wait(1200);
+      check('meniul arată formularul', await run(`Boolean(document.querySelector('.card[data-template="referat-a1"]'))`));
+      check('ciorna veche a ajuns în listă', saved().length === 1);
+      await shot('1-meniu.png');
+
+      await click(button('Editează'));
+      await click(button('+ adaugă condiție'));
+      await page.insertText('Prima condiție');
+      await wait(200);
+      await click(button('+ adaugă condiție'));
+      await page.insertText('A doua condiție');
+      await wait(300);
+      await click(button('+ adaugă condiție'));
+      await click(`[...document.querySelectorAll('.screen .remove')][2]`);
+      check('două condiții păstrate', JSON.stringify(saved()[0].values.conditii) === JSON.stringify(['Prima condiție', 'A doua condiție']));
+      await click(button('Salvează PDF'.concat(' Ctrl S')));
+      await wait(1500);
+      check('PDF în Documente', pdfs().length === 1 && Boolean(saved()[0].pdf));
+      await shot('2-editor.png');
+
+      await click(button('Salvează Word'));
+      await wait(1200);
+      check('Word salvat', fs.readdirSync(documents).some((n) => n.endsWith('.docx') && fs.statSync(path.join(documents, n)).size > 5000));
+      await click(button('Salvează PDF ca'));
+      await wait(1500);
+      check('PDF „salvează ca”', fs.readdirSync(documents).some((n) => n.endsWith('.pdf')));
+
+      // text mult: PDF pe două pagini, cu antet repetat
+      const first = saved()[0];
+      for (let i = 0; i < 25; i++) {
+        await click(button('+ adaugă condiție'));
+        await page.insertText(`Condiția de probă ${i + 1}: se vor respecta detaliile din planșele de rezistență.`);
+      }
+      await click(button('Salvează PDF Ctrl S'));
+      await wait(2000);
+      fs.copyFileSync(saved().find((r) => r.id === first.id).pdf, path.join(out, 'doua-pagini.pdf'));
+
+      await click(button('☀'));
+      await shot('3-light.png');
+      await click(button('Referat nou'));
+      check('formular neatins nu se salvează', saved().length === 1);
+      await click(`${slot('uat_tip')}`);
+      await click(`[...document.querySelectorAll('.picker li button')].find(b => b.textContent.endsWith('oraș'))`);
+      await type('uat', 'Cluj-Napoca');
+      check('oraș fără sat: rămâne doar butonul', await run(`${slot('sat')}.tagName === 'BUTTON' && !document.querySelector('.print-root').textContent.includes(', sat')`));
+      await click(slot('sat'));
+      await page.insertText('str. Florilor');
+      await wait(300);
+      check('strada apare fără „sat”', await run(`document.querySelector('.print-root').textContent.includes('Cluj-Napoca, str. Florilor')`));
+      await shot('4-oras.png');
+      await click(button('Referatele mele'));
+      check('lista are două referate', await run(`document.querySelectorAll('.list tbody tr').length === 2`));
+      await shot('5-lista.png');
+      await click(`document.querySelector('.list tbody tr button.primary')`);
+      check('redeschidere pentru editare', await run(`${slot('uat')}.textContent === 'Cluj-Napoca'`));
+      check('tema se păstrează', JSON.parse(fs.readFileSync(path.join(userData, 'store.json'), 'utf8')).theme === 'light');
+      await click(button('Referatele mele'));
+      const before = saved().length;
+      await click(button('Șterge'));
+      await wait(1500);
+      check('ștergere în Coșul de reciclare', saved().length === before - 1);
+      check(`fără erori în consolă ${errors.join(' | ')}`, errors.length === 0);
+    } catch (error) {
+      check(String(error), false);
+    }
+    app.exit(process.exitCode ?? 0);
+  });
+});

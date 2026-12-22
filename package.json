@@ -1,0 +1,61 @@
+{
+  "name": "referate-verificator",
+  "productName": "Referate Verificator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "start": "vite build && electron .",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "smoke": "vite build && node scripts/smoke.mjs",
+    "dist": "vite build && electron-builder --win"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "docx": "^9.19.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "jszip": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "description": "Referate de verificare A1",
+  "author": "Referate Verificator",
+  "build": {
+    "appId": "ro.referate.verificator",
+    "publish": null,
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "package.json",
+      "seed/store.local.json",
+      "seed/maps/**",
+      "build/icon.ico"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "shortcutName": "Referate Verificator",
+      "artifactName": "Instalare Referate Verificator.${ext}"
+    }
+  }
+}
